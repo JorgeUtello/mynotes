@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>MyNotes</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      display: flex;
+      height: 100vh;
+      background: #191919;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+      font-size: 14px;
+    }
+
+    /* ══════════════════════════════
+       PANEL IZQUIERDO
+    ══════════════════════════════ */
+    #left-panel {
+      width: 260px;
+      min-width: 180px;
+      max-width: 480px;
+      background: #202020;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    /* ── Cabecera workspace ── */
+    #ws-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      border-radius: 6px;
+      margin: 6px 6px 0;
+      transition: background .15s;
+    }
+    #ws-header:hover { background: #2f2f2f; }
+
+    #ws-icon {
+      width: 28px; height: 28px;
+      background: #5c5cfb;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+    #ws-name {
+      font-weight: 600;
+      font-size: 14px;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #ws-actions {
+      display: none;
+      gap: 2px;
+    }
+    #ws-header:hover #ws-actions { display: flex; }
+    .ws-btn {
+      width: 24px; height: 24px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      color: #888;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background .12s, color .12s;
+    }
+    .ws-btn:hover { background: #3a3a3a; color: #e0e0e0; }
+
+    /* ── Navegación superior ── */
+    #nav-top {
+      padding: 6px 6px 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: #aaa;
+      transition: background .12s, color .12s;
+      position: relative;
+    }
+    .nav-item:hover { background: #2f2f2f; color: #e0e0e0; }
+    .nav-item.active { background: #2f2f2f; color: #e0e0e0; }
+
+    .nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+    .nav-label { flex: 1; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .nav-item .item-actions {
+      display: none;
+      gap: 2px;
+      margin-left: auto;
+    }
+    .nav-item:hover .item-actions { display: flex; }
+
+    .act-btn {
+      width: 22px; height: 22px;
+      border-radius: 4px;
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      color: #777;
+      transition: background .1s, color .1s;
+    }
+    .act-btn:hover { background: #404040; color: #e0e0e0; }
+
+    /* ── Divisor ── */
+    .sidebar-sep {
+      height: 1px;
+      background: #2e2e2e;
+      margin: 6px 12px;
+    }
+
+    /* ── Secciones colapsables ── */
+    #sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 8px;
+    }
+    #sidebar-scroll::-webkit-scrollbar { width: 4px; }
+    #sidebar-scroll::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 4px; }
+
+    .section {
+      margin-top: 2px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      padding: 3px 10px 3px 12px;
+      cursor: pointer;
+      border-radius: 5px;
+      margin: 0 6px;
+      color: #666;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: .3px;
+      text-transform: uppercase;
+      transition: background .12s, color .12s;
+      user-select: none;
+    }
+    .section-header:hover { background: #2a2a2a; color: #bbb; }
+
+    .section-arrow {
+      font-size: 10px;
+      margin-right: 5px;
+      transition: transform .2s;
+      color: #555;
+    }
+    .section-arrow.open { transform: rotate(90deg); }
+
+    .section-title { flex: 1; }
+
+    .section-add {
+      opacity: 0;
+      font-size: 16px;
+      color: #777;
+      padding: 0 2px;
+      border-radius: 4px;
+      transition: opacity .12s, background .12s, color .12s;
+    }
+    .section-header:hover .section-add { opacity: 1; }
+    .section-add:hover { background: #3a3a3a; color: #e0e0e0; }
+
+    .section-items {
+      overflow: hidden;
+      max-height: 1000px;
+      transition: max-height .2s ease;
+    }
+    .section-items.collapsed { max-height: 0; }
+
+    /* ── Ítems de página ── */
+    .page-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 10px;
+      margin: 1px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: #aaa;
+      transition: background .12s, color .12s;
+      position: relative;
+    }
+    .page-item:hover { background: #2f2f2f; color: #e0e0e0; }
+    .page-item.active { background: #2f2f2f; color: #e0e0e0; }
+
+    .page-item[data-level="1"] { padding-left: 22px; }
+    .page-item[data-level="2"] { padding-left: 38px; }
+
+    .page-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+    .page-label { flex: 1; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .page-item .item-actions { display: none; gap: 2px; }
+    .page-item:hover .item-actions { display: flex; }
+
+    /* ── Footer ── */
+    #sidebar-footer {
+      padding: 6px;
+      border-top: 1px solid #2a2a2a;
+    }
+
+    .footer-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: #888;
+      font-size: 13px;
+      transition: background .12s, color .12s;
+    }
+    .footer-btn:hover { background: #2f2f2f; color: #e0e0e0; }
+    .footer-icon { font-size: 14px; }
+
+    /* ── Estado de guardado ── */
+    #save-status {
+      font-size: 12px;
+      color: #555;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: color .3s;
+      white-space: nowrap;
+    }
+    #save-status.saving  { color: #888; }
+    #save-status.saved   { color: #4caf50; }
+    #save-status.unsaved { color: #f0a500; }
+
+    /* ══════════════════════════════
+       DIVISOR
+    ══════════════════════════════ */
+    #divider {
+      width: 4px;
+      background: transparent;
+      cursor: col-resize;
+      flex-shrink: 0;
+      transition: background .15s;
+    }
+    #divider:hover, #divider.dragging { background: #5c5cfb; }
+
+    /* ══════════════════════════════
+       PANEL DERECHO
+    ══════════════════════════════ */
+    #right-panel {
+      flex: 1;
+      background: #191919;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Topbar del editor ── */
+    #editor-topbar {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      border-bottom: 1px solid #252525;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    #breadcrumb {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      color: #666;
+      overflow: hidden;
+    }
+    .bc-item {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      padding: 3px 5px;
+      border-radius: 4px;
+      transition: background .12s, color .12s;
+    }
+    .bc-item:hover { background: #2a2a2a; color: #ccc; }
+    .bc-sep { color: #444; font-size: 11px; }
+
+    .topbar-action {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      color: #888;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+      white-space: nowrap;
+    }
+    .topbar-action:hover { background: #2a2a2a; color: #e0e0e0; }
+    .topbar-action.primary {
+      background: #2f2f2f;
+      color: #ccc;
+    }
+    .topbar-action.primary:hover { background: #3a3a3a; color: #e0e0e0; }
+
+    /* ── Scroll del editor ── */
+    #editor-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    #editor-scroll::-webkit-scrollbar { width: 6px; }
+    #editor-scroll::-webkit-scrollbar-thumb { background: #2e2e2e; border-radius: 4px; }
+
+    /* ── Área de contenido ── */
+    #editor-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 60px 120px;
+    }
+
+    /* ── Icono de página ── */
+    #page-icon-wrap {
+      position: relative;
+      width: 64px;
+      margin-bottom: 12px;
+    }
+    #page-icon {
+      font-size: 52px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      transition: background .12s;
+      display: inline-block;
+    }
+    #page-icon:hover { background: #2a2a2a; }
+
+    /* ── Acciones flotantes (aparecen al hover sobre el área del título) ── */
+    #page-meta-actions {
+      display: none;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    #editor-inner:hover #page-meta-actions { display: flex; }
+    .meta-action-btn {
+      font-size: 12px;
+      color: #555;
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 4px;
+      transition: background .1s, color .1s;
+    }
+    .meta-action-btn:hover { background: #2a2a2a; color: #bbb; }
+
+    /* ── Título ── */
+    #page-title {
+      font-size: 36px;
+      font-weight: 700;
+      color: #e8e8e8;
+      outline: none;
+      border: none;
+      background: transparent;
+      width: 100%;
+      line-height: 1.25;
+      margin-bottom: 4px;
+      caret-color: #e0e0e0;
+    }
+    #page-title:empty::before {
+      content: attr(data-placeholder);
+      color: #333;
+      pointer-events: none;
+    }
+
+    /* ── Divisor título/contenido ── */
+    #title-sep {
+      height: 1px;
+      background: #252525;
+      margin: 16px 0;
+    }
+
+    /* ── Bloques de contenido ── */
+    .block {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin: 2px 0;
+    }
+
+    .block-handle {
+      opacity: 0;
+      width: 24px;
+      flex-shrink: 0;
+      padding-top: 3px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      cursor: grab;
+      color: #444;
+      font-size: 13px;
+      transition: opacity .1s;
+      margin-left: -30px;
+    }
+    .block:hover .block-handle { opacity: 1; }
+
+    .block-content {
+      flex: 1;
+      outline: none;
+      border: none;
+      background: transparent;
+      color: #bbb;
+      font-size: 15px;
+      line-height: 1.7;
+      caret-color: #e0e0e0;
+      min-height: 28px;
+    }
+    .block-content:empty::before {
+      content: attr(data-placeholder);
+      color: #333;
+      pointer-events: none;
+    }
+    .block-content:focus { color: #e0e0e0; }
+    .block-content:focus::before { content: ''; }
+  </style>
+</head>
+<body>
+
+  <!-- ════ PANEL IZQUIERDO ════ -->
+  <div id="left-panel">
+
+    <!-- Nav superior -->
+    <div id="nav-top">
+      <div class="nav-item active">
+        <span class="nav-icon">🔍</span>
+        <span class="nav-label">Buscar</span>
+        <span style="font-size:11px;color:#555;margin-left:auto">Ctrl+K</span>
+      </div>
+      <div class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Inicio</span>
+      </div>
+    </div>
+
+    <div class="sidebar-sep"></div>
+
+    <!-- Scroll de secciones -->
+    <div id="sidebar-scroll">
+
+      <!-- Favoritos -->
+      <div class="section">
+        <div class="section-header" data-target="fav-items">
+          <span class="section-arrow open">▶</span>
+          <span class="section-title">Favoritos</span>
+          <span class="section-add" title="Agregar">+</span>
+        </div>
+        <div class="section-items" id="fav-items">
+          <div class="page-item">
+            <span class="page-icon">⭐</span>
+            <span class="page-label">Página favorita</span>
+            <div class="item-actions">
+              <div class="act-btn" title="Más opciones">···</div>
+              <div class="act-btn" title="Agregar sub-página">+</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Privado -->
+      <div class="section">
+        <div class="section-header" data-target="priv-items">
+          <span class="section-arrow open">▶</span>
+          <span class="section-title">Privado</span>
+          <span class="section-add" title="Agregar">+</span>
+        </div>
+        <div class="section-items" id="priv-items">
+          <div class="page-item">
+            <span class="page-icon">📄</span>
+            <span class="page-label">Notas rápidas</span>
+            <div class="item-actions">
+              <div class="act-btn" title="Más opciones">···</div>
+              <div class="act-btn" title="Agregar sub-página">+</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /sidebar-scroll -->
+
+    <!-- Footer -->
+    <div id="sidebar-footer">
+      <div class="footer-btn">
+        <span class="footer-icon">🗑️</span>
+        <span>Papelera</span>
+      </div>
+      <div class="footer-btn">
+        <span class="footer-icon">✏️</span>
+        <span>Nueva página</span>
+      </div>
+    </div>
+
+  </div><!-- /left-panel -->
+
+  <!-- ════ DIVISOR ════ -->
+  <div id="divider"></div>
+
+  <!-- ════ PANEL DERECHO ════ -->
+  <div id="right-panel">
+
+    <!-- Topbar del editor -->
+    <div id="editor-topbar">
+      <div id="breadcrumb">
+        <span class="bc-item">Mi Espacio</span>
+        <span class="bc-sep">›</span>
+        <span class="bc-item">Privado</span>
+        <span class="bc-sep">›</span>
+        <span class="bc-item" style="color:#ccc">Notas rápidas</span>
+      </div>
+      <div id="save-status">Guardado</div>
+      <div class="topbar-action">⭐ Favorito</div>
+      <div class="topbar-action" style="padding:5px 7px">···</div>
+    </div>
+
+    <!-- Scroll del editor -->
+    <div id="editor-scroll">
+      <div id="editor-inner">
+
+        <!-- Título -->
+        <div
+          id="page-title"
+          contenteditable="true"
+          spellcheck="false"
+          data-placeholder="Sin título"
+        >Notas rápidas</div>
+
+        <div id="title-sep"></div>
+
+        <!-- Bloques -->
+        <div class="block">
+          <span class="block-handle">⠿</span>
+          <div class="block-content" contenteditable="true" spellcheck="false"
+               data-placeholder="Escribí algo"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ── Divisor redimensionable ── */
+    const divider   = document.getElementById('divider')
+    const leftPanel = document.getElementById('left-panel')
+    let dragging = false, startX = 0, startW = 0
+
+    divider.addEventListener('mousedown', (e) => {
+      dragging = true; startX = e.clientX; startW = leftPanel.offsetWidth
+      divider.classList.add('dragging'); e.preventDefault()
+    })
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return
+      leftPanel.style.width = Math.min(480, Math.max(180, startW + e.clientX - startX)) + 'px'
+    })
+    document.addEventListener('mouseup', () => {
+      dragging = false; divider.classList.remove('dragging')
+    })
+
+    /* ── Colapsar/Expandir secciones ── */
+    document.querySelectorAll('.section-header').forEach(header => {
+      header.addEventListener('click', (e) => {
+        if (e.target.classList.contains('section-add')) return
+        const targetId = header.dataset.target
+        const items    = document.getElementById(targetId)
+        const arrow    = header.querySelector('.section-arrow')
+        items.classList.toggle('collapsed')
+        arrow.classList.toggle('open')
+      })
+    })
+
+    /* ── Ítem activo ── */
+    document.querySelectorAll('.nav-item, .page-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item, .page-item').forEach(i => i.classList.remove('active'))
+        item.classList.add('active')
+      })
+    })
+
+    /* ── Bloques: Enter crea nuevo bloque ── */
+    function makeBlock() {
+      const block = document.createElement('div')
+      block.className = 'block'
+      block.innerHTML = `
+        <span class="block-handle">⠿</span>
+        <div class="block-content" contenteditable="true" spellcheck="false"
+             data-placeholder="Escribí algo"></div>
+      `
+      const content = block.querySelector('.block-content')
+      attachBlockEvents(content)
+      return { block, content }
+    }
+
+    function attachBlockEvents(content) {
+      content.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          const { block, content: newContent } = makeBlock()
+          content.closest('.block').after(block)
+          newContent.focus()
+        }
+        if (e.key === 'Backspace' && content.textContent === '') {
+          const allBlocks = document.querySelectorAll('.block-content')
+          if (allBlocks.length > 1) {
+            const idx = [...allBlocks].indexOf(content)
+            const prev = allBlocks[idx - 1]
+            if (prev) {
+              content.closest('.block').remove()
+              prev.focus()
+              // mover cursor al final
+              const range = document.createRange()
+              range.selectNodeContents(prev)
+              range.collapse(false)
+              window.getSelection().removeAllRanges()
+              window.getSelection().addRange(range)
+            }
+          }
+        }
+      })
+    }
+
+    // Attach en el bloque inicial
+    document.querySelectorAll('.block-content').forEach(attachBlockEvents)
+
+    // Enter en el título pasa al primer bloque
+    document.getElementById('page-title').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        document.querySelector('.block-content').focus()
+      }
+    })
+
+    /* ══════════════════════════════
+       AUTOGUARDADO  (localStorage)
+    ══════════════════════════════ */
+    const SAVE_KEY    = 'mynotes_page'
+    const saveStatus  = document.getElementById('save-status')
+    const pageTitle   = document.getElementById('page-title')
+    const editorInner = document.getElementById('editor-inner')
+    let saveTimer = null
+
+    function serialize() {
+      return JSON.stringify({
+        title:  pageTitle.innerHTML,
+        blocks: [...document.querySelectorAll('.block-content')].map(b => b.innerHTML)
+      })
+    }
+
+    function restore() {
+      const raw = localStorage.getItem(SAVE_KEY)
+      if (!raw) return
+      try {
+        const data = JSON.parse(raw)
+        pageTitle.innerHTML = data.title || ''
+        document.querySelectorAll('.block').forEach(b => b.remove())
+        ;(data.blocks && data.blocks.length ? data.blocks : ['']).forEach(html => {
+          const { block, content } = makeBlock()
+          content.innerHTML = html
+          editorInner.appendChild(block)
+        })
+        markSaved()
+      } catch(e) {}
+    }
+
+    function markSaved() {
+      saveStatus.textContent = 'Guardado ✓'
+      saveStatus.className = 'saved'
+    }
+
+    function scheduleSave() {
+      saveStatus.textContent = 'Sin guardar'
+      saveStatus.className = 'unsaved'
+      clearTimeout(saveTimer)
+      saveTimer = setTimeout(() => {
+        saveStatus.textContent = 'Guardando…'
+        saveStatus.className = 'saving'
+        localStorage.setItem(SAVE_KEY, serialize())
+        markSaved()
+      }, 800)
+    }
+
+    pageTitle.addEventListener('input', scheduleSave)
+    editorInner.addEventListener('input', scheduleSave)
+
+    // Restaurar contenido guardado al iniciar
+    restore()
+  </script>
+</body>
+</html>
